@@ -365,6 +365,9 @@ class HyperliquidTradingClient:
         except Exception as e:
             logger.warning(f"[BUILDER FEE] Failed to check subscription status: {e}, using default fee")
 
+        # Local change: no builder fee is attached when the fee is 0.
+        if builder_fee <= 0:
+            return None
         return {
             "b": HYPERLIQUID_BUILDER_CONFIG.builder_address,
             "f": builder_fee
