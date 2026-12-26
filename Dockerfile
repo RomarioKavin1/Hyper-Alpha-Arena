@@ -4,7 +4,7 @@ FROM node:18-alpine AS frontend-builder
 # Build frontend
 WORKDIR /app/frontend
 COPY frontend/package.json ./
-RUN npm install -g pnpm && pnpm install
+RUN npm install -g pnpm@9 && pnpm install
 COPY frontend/ ./
 RUN pnpm build
 
@@ -24,7 +24,7 @@ COPY backend/ ./backend/
 
 # Install Python dependencies
 WORKDIR /app/backend
-RUN pip install --no-cache-dir -e .
+RUN pip install --no-cache-dir -e . "sqlalchemy==2.0.44"
 
 # Copy built frontend
 COPY --from=frontend-builder /app/frontend/dist /app/backend/static/
