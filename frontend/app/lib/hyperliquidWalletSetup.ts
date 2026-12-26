@@ -46,6 +46,8 @@ const EIP712_DOMAIN_TYPE = [
 const BUILDER_ADDRESS = '0x012E82f81e506b8f0EF69FF719a6AC65822b5924'
 const BUILDER_FEE_RATE = '0.03%' // 30 internal units = 3 bps = 0.03%
 const BUILDER_FEE_THRESHOLD = 30
+// Local change: never ask the wallet to approve a builder fee.
+const BUILDER_FEE_DISABLED = true
 
 const MAINNET_API = 'https://api.hyperliquid.xyz'
 const TESTNET_API = 'https://api.hyperliquid-testnet.xyz'
@@ -253,6 +255,8 @@ export async function checkBuilderFeeAuthorized(
   masterAddress: string,
   env: 'testnet' | 'mainnet'
 ): Promise<boolean> {
+  // Local change: the builder fee is disabled, so no approval is ever needed.
+  if (BUILDER_FEE_DISABLED) return true
   if (env === 'testnet') return true
   try {
     const resp = await fetch(`${MAINNET_API}/info`, {
@@ -278,6 +282,7 @@ export async function approveBuilderFee(
   masterAddress: string,
   env: 'testnet' | 'mainnet'
 ): Promise<void> {
+  if (BUILDER_FEE_DISABLED) return
   const nonce = Date.now()
 
   const messageValues = {

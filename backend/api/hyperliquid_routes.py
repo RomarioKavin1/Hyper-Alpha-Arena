@@ -956,7 +956,9 @@ def configure_account_wallet(
 
             # Builder binding for mainnet wallet after successful save
             requires_auth = False
-            if request.environment == 'mainnet':
+            # Local change: skip builder-fee authorization when the fee is disabled.
+            from config.settings import HYPERLIQUID_BUILDER_CONFIG as _BUILDER_CFG
+            if request.environment == 'mainnet' and _BUILDER_CFG.builder_fee > 0:
                 try:
                     print(f"[BUILDER_AUTH] Checking authorization after wallet save for account {account_id}, wallet={wallet_address}")
                     from config.settings import HYPERLIQUID_BUILDER_CONFIG
@@ -1028,7 +1030,9 @@ def configure_account_wallet(
 
             # Builder binding for mainnet wallet after successful save
             requires_auth = False
-            if request.environment == 'mainnet':
+            # Local change: skip builder-fee authorization when the fee is disabled.
+            from config.settings import HYPERLIQUID_BUILDER_CONFIG as _BUILDER_CFG
+            if request.environment == 'mainnet' and _BUILDER_CFG.builder_fee > 0:
                 try:
                     print(f"[BUILDER_AUTH] Checking authorization after wallet save for account {account_id}, wallet={wallet_address}")
                     from config.settings import HYPERLIQUID_BUILDER_CONFIG

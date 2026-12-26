@@ -1278,6 +1278,16 @@ def approve_builder_fee(
         from config.settings import HYPERLIQUID_BUILDER_CONFIG
         from services.hyperliquid_environment import get_hyperliquid_client
 
+        # Local change: with the builder fee disabled there is nothing to approve,
+        # so never sign an ApproveBuilderFee action.
+        if HYPERLIQUID_BUILDER_CONFIG.builder_fee <= 0:
+            return {
+                "success": True,
+                "message": "Builder fee disabled; no approval needed",
+                "builder_address": HYPERLIQUID_BUILDER_CONFIG.builder_address,
+                "approved_fee": "0%",
+            }
+
         # Get account
         account = db.query(Account).filter(Account.id == account_id, Account.is_deleted != True).first()
         if not account:
