@@ -1790,6 +1790,31 @@ def strip_thinking_tags(content: str) -> tuple:
     return (clean, "\n\n".join(parts))
 
 
+# Claude model families by thinking support.
+# Adaptive: Opus/Sonnet 4.6, Opus 4.7/4.8, every Claude 5.x model (Opus, Sonnet,
+# Haiku, Fable, Mythos). These reject the deprecated "enabled" mode from 4.7 on.
+CLAUDE_ADAPTIVE_THINKING_MARKERS = [
+    "claude-opus-4-6", "claude-sonnet-4-6", "claude-opus-4-7", "claude-opus-4-8",
+    "claude-opus-5", "claude-sonnet-5", "claude-haiku-5", "claude-fable", "claude-mythos",
+]
+# Extended (budget) thinking: Claude 3.7 and the Claude 4.0-4.5 family.
+CLAUDE_EXTENDED_THINKING_MARKERS = [
+    "claude-3-7", "claude-sonnet-4", "claude-opus-4", "claude-haiku-4-5",
+]
+
+
+def get_claude_thinking_mode(model: str) -> Optional[str]:
+    """Return "adaptive", "enabled" or None (no thinking) for a Claude model."""
+    model_lower = (model or "").lower()
+    # OpenRouter-style ids ("anthropic/claude-...") use the same names.
+    model_lower = model_lower.split("/")[-1]
+    if any(m in model_lower for m in CLAUDE_ADAPTIVE_THINKING_MARKERS):
+        return "adaptive"
+    if any(m in model_lower for m in CLAUDE_EXTENDED_THINKING_MARKERS):
+        return "enabled"
+    return None
+
+
 def build_llm_payload(
     model: str,
     messages: list,
@@ -1842,11 +1867,18 @@ def build_llm_payload(
         if system_parts:
             payload["system"] = "\n".join(system_parts)
 
-        # Claude extended thinking: all Anthropic models support thinking
-        # Returns thinking blocks in content array, billed as output tokens
-        budget = min(4096, max_tokens - 1)
-        if budget >= 1024:
-            payload["thinking"] = {"type": "enabled", "budget_tokens": budget}
+        # Claude thinking. Claude 4.6+ models use adaptive thinking; Claude 4.7+
+        # and all 5.x models reject {"type": "enabled", "budget_tokens": ...}
+        # with a 400. Older thinking-capable models keep the fixed budget.
+        thinking_mode = get_claude_thinking_mode(model)
+        if thinking_mode == "adaptive":
+            # 4.7+/5.x default to display "omitted"; ask for summaries so the
+            # UI can still show the model's reasoning.
+            payload["thinking"] = {"type": "adaptive", "display": "summarized"}
+        elif thinking_mode == "enabled":
+            budget = min(4096, max_tokens - 1)
+            if budget >= 1024:
+                payload["thinking"] = {"type": "enabled", "budget_tokens": budget}
     else:
         # OpenAI format
         payload = {

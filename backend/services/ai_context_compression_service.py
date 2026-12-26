@@ -77,6 +77,9 @@ MODEL_CONTEXT_WINDOWS = {
     "o1": 200000,
     "o1-mini": 128000,
     # Anthropic
+    # Haiku 5.5 bills prompts over 100K tokens at 5x; 140K makes the 70%
+    # compression threshold land just under that line.
+    "claude-haiku-5": 140000,
     "claude-opus-4": 200000,
     "claude-sonnet-4": 200000,
     "claude-haiku-4": 200000,
