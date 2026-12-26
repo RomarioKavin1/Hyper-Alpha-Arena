@@ -1442,6 +1442,22 @@ def _get_portfolio_data(db: Session, account: Account) -> Dict:
     }
 
 
+def _anthropic_native_endpoint(normalized: str) -> Optional[str]:
+    """Return the native Messages endpoint for Anthropic's own API host.
+
+    The Anthropic preset's base URL is https://api.anthropic.com/v1. Appending
+    /chat/completions to it reaches the OpenAI compatibility layer, which
+    rejects adaptive thinking and native tool blocks, so route it to
+    /v1/messages instead.
+    """
+    if "api.anthropic.com" not in normalized.lower():
+        return None
+    root = normalized
+    if root.lower().endswith("/v1"):
+        root = root[:-3]
+    return f"{root}/v1/messages"
+
+
 def detect_api_format(base_url: str) -> tuple:
     """Detect API format from URL and return (endpoint, format_type).
 
@@ -1456,6 +1472,10 @@ def detect_api_format(base_url: str) -> tuple:
         return (None, None)
 
     base_lower = normalized.lower()
+
+    native = _anthropic_native_endpoint(normalized)
+    if native and not base_lower.endswith('/messages'):
+        return (native, 'anthropic')
 
     # Check if URL already ends with a complete endpoint
     if base_lower.endswith('/messages'):
@@ -1489,6 +1509,10 @@ def build_chat_completion_endpoints(base_url: str, model: Optional[str] = None) 
         return []
 
     base_lower = normalized.lower()
+
+    native = _anthropic_native_endpoint(normalized)
+    if native and not base_lower.endswith('/messages'):
+        return [native]
 
     # Check if URL already ends with a complete endpoint
     if base_lower.endswith('/messages'):
